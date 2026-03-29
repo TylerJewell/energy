@@ -53,47 +53,57 @@ function pollStream() {
     .catch(err => console.error('Stream error:', err));
 }
 
+// Only touch the DOM when the value actually changed
+function setText(id, value) {
+  const el = document.getElementById(id);
+  if (el && el.textContent !== value) el.textContent = value;
+}
+
 function pollDashboard() {
   fetch('/api/dashboard/')
     .then(r => r.json())
     .then(data => {
-      // KPIs
-      document.getElementById('kpiEvents').textContent = data.kpis?.coordinationEvents || 0;
-      document.getElementById('kpiApproved').textContent = data.kpis?.recommendationsApproved || 0;
-      document.getElementById('kpiProposed').textContent = (data.kpis?.recommendationsProposed || 0) + ' proposed';
-      document.getElementById('kpiHazards').textContent = data.kpis?.hazardAlerts || 0;
-      document.getElementById('kpiHalts').textContent = data.kpis?.runtimeHalts || 0;
+      requestAnimationFrame(() => {
+        // KPIs — only update if changed
+        setText('kpiEvents', String(data.kpis?.coordinationEvents || 0));
+        setText('kpiApproved', String(data.kpis?.recommendationsApproved || 0));
+        setText('kpiProposed', (data.kpis?.recommendationsProposed || 0) + ' proposed');
+        setText('kpiHazards', String(data.kpis?.hazardAlerts || 0));
+        setText('kpiHalts', String(data.kpis?.runtimeHalts || 0));
 
-      // Rig status
-      document.getElementById('depth').textContent = (data.measuredDepth || 0).toFixed(1) + ' ft';
-      document.getElementById('formation').textContent = data.formation || '—';
-      document.getElementById('telemetryCount').textContent = (data.kpis?.coordinationEvents || 0) + ' events';
+        // Rig status
+        setText('depth', (data.measuredDepth || 0).toFixed(1) + ' ft');
+        setText('formation', data.formation || '\u2014');
+        setText('telemetryCount', (data.kpis?.coordinationEvents || 0) + ' events');
 
-      // Phase badge
-      const badge = document.getElementById('phaseBadge');
-      badge.textContent = data.phaseName || data.phase || 'IDLE';
-      badge.className = 'phase-badge ' + phaseClass(data.phase);
+        // Phase badge
+        const badge = document.getElementById('phaseBadge');
+        const phaseName = data.phaseName || data.phase || 'IDLE';
+        const phaseClassName = 'phase-badge ' + phaseClass(data.phase);
+        if (badge.textContent !== phaseName) badge.textContent = phaseName;
+        if (badge.className !== phaseClassName) badge.className = phaseClassName;
 
-      // Halt banner
-      const banner = document.getElementById('haltBanner');
-      if (data.operationStatus === 'HALTED' || data.hazardSeverity === 'CRITICAL') {
-        banner.classList.add('visible');
-      } else {
-        banner.classList.remove('visible');
-      }
+        // Halt banner
+        const banner = document.getElementById('haltBanner');
+        if (data.operationStatus === 'HALTED' || data.hazardSeverity === 'CRITICAL') {
+          banner.classList.add('visible');
+        } else {
+          banner.classList.remove('visible');
+        }
 
-      // Sensors
-      if (data.sensors) {
-        updateSensor('rop', data.sensors.rop, 100);
-        updateSensor('wob', data.sensors.wob, 40000);
-        updateSensor('pitVolume', data.sensors.pitVolume, 810);
-        updateSensor('flowDelta', data.sensors.flowDelta, 20);
-        updateSensor('totalGas', data.sensors.totalGas, 200);
-        updateSensor('standpipePressure', data.sensors.standpipePressure, 4000);
-      }
+        // Sensors
+        if (data.sensors) {
+          updateSensor('rop', data.sensors.rop, 100);
+          updateSensor('wob', data.sensors.wob, 40000);
+          updateSensor('pitVolume', data.sensors.pitVolume, 810);
+          updateSensor('flowDelta', data.sensors.flowDelta, 20);
+          updateSensor('totalGas', data.sensors.totalGas, 200);
+          updateSensor('standpipePressure', data.sensors.standpipePressure, 4000);
+        }
 
-      // Hazard levels
-      updateHazardPanel(data.hazardSeverity || 'NORMAL');
+        // Hazard levels
+        updateHazardPanel(data.hazardSeverity || 'NORMAL');
+      });
     })
     .catch(err => console.error('Dashboard error:', err));
 }
@@ -102,11 +112,14 @@ function updateSensor(id, sensor, maxVal) {
   if (!sensor) return;
   const el = document.getElementById('gauge-' + id);
   if (!el) return;
-  el.querySelector('.sensor-value').textContent = sensor.value;
+  const valEl = el.querySelector('.sensor-value');
+  const valStr = String(sensor.value);
+  if (valEl.textContent !== valStr) valEl.textContent = valStr;
   const pct = Math.min(100, Math.max(0, (sensor.value / maxVal) * 100));
   const fill = el.querySelector('.sensor-bar-fill');
   fill.style.width = pct + '%';
-  fill.className = 'sensor-bar-fill' + (sensor.status === 'critical' ? ' critical' : sensor.status === 'warning' ? ' warning' : '');
+  const cls = 'sensor-bar-fill' + (sensor.status === 'critical' ? ' critical' : sensor.status === 'warning' ? ' warning' : '');
+  if (fill.className !== cls) fill.className = cls;
 }
 
 function updateHazardPanel(severity) {
@@ -128,10 +141,9 @@ function updateHazardPanel(severity) {
   }
 }
 
-function appendLogRow(event) {
-  if (!shouldShow(event)) return;
-  const tbody = document.getElementById('logBody');
+function buildRow(event, animate) {
   const tr = document.createElement('tr');
+  if (animate) tr.classList.add('new-row');
   const payload = tryParsePayload(event.payload);
   const detail = extractDetail(event.eventType, payload);
   tr.innerHTML = `
@@ -140,7 +152,13 @@ function appendLogRow(event) {
     <td>${detail}</td>
     <td>${formatTime(event.timestamp)}</td>
   `;
-  tbody.appendChild(tr);
+  return tr;
+}
+
+function appendLogRow(event) {
+  if (!shouldShow(event)) return;
+  const tbody = document.getElementById('logBody');
+  tbody.appendChild(buildRow(event, true));
   // Auto-scroll
   const container = tbody.closest('.log-table-container');
   container.scrollTop = container.scrollHeight;
@@ -161,8 +179,11 @@ function shouldShow(event) {
 
 function refilterLog() {
   const tbody = document.getElementById('logBody');
-  tbody.innerHTML = '';
-  allEvents.forEach(e => appendLogRow(e));
+  const frag = document.createDocumentFragment();
+  allEvents.forEach(e => {
+    if (shouldShow(e)) frag.appendChild(buildRow(e, false));
+  });
+  tbody.replaceChildren(frag);
 }
 
 // Navigation

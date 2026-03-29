@@ -270,11 +270,11 @@
 
 **Purpose**: Final integration, documentation, validation
 
-- [ ] T071 [P] Update `README.md` with project overview, build/run instructions, and API examples per `specs/1-drilling-advisor/quickstart.md`
-- [ ] T072 [P] Update `CLAUDE.md` with project-specific build, run, and architecture notes (port, package structure, simulation architecture, key lessons from existing exxon/drilling-advisor CLAUDE.md)
-- [ ] T073 Run full `mvn verify` to execute all unit and integration tests
-- [ ] T074 Run manual quickstart validation: start service, open browser, click Start Scenario, observe full 8-phase demo, verify all acceptance criteria from spec
-- [ ] T075 Verify deterministic behavior (SC-010): run scenario twice, compare event sequences — same event types, same ordering, same mock payloads
+- [x] T071 [P] Update `README.md` with project overview, build/run instructions, and API examples per `specs/1-drilling-advisor/quickstart.md`
+- [x] T072 [P] Update `CLAUDE.md` with project-specific build, run, and architecture notes (port, package structure, simulation architecture, key lessons from existing exxon/drilling-advisor CLAUDE.md)
+- [x] T073 Run full `mvn verify` to execute all unit and integration tests
+- [x] T074 Run manual quickstart validation: start service, open browser, click Start Scenario, observe full 8-phase demo, verify all acceptance criteria from spec
+- [x] T075 Verify deterministic behavior (SC-010): run scenario twice, compare event sequences — same event types, same ordering, same mock payloads
 
 ---
 

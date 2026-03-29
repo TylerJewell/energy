@@ -6,6 +6,16 @@ This file provides guidance to AI coding assistant when working with code in thi
 
 See @README.md for a project overview, and how to build, test and run the application.
 
+## Project-specific notes
+
+- **Package**: `com.example.drilling` with subpackages `domain`, `application`, `agents`, `api`
+- **Port**: Service runs on 9000 (configured in `application.conf`)
+- **ScenarioOrchestrator**: Static singleton managing the simulation tick loop. Not an Akka component — uses `ScheduledExecutorService` internally and calls entities via `ComponentClient`.
+- **Mock agents**: Deterministic implementations in `agents/` package. When real Akka Agents are added later, these mocks should be replaced but the `AgentMock<I,O>` interface stays for testing.
+- **Static resources**: Dashboard files live in `src/main/resources/static-resources/` and are served by `StaticResourcesEndpoint` using `HttpResponses.staticResource()`.
+- **Hash chain**: `CoordinationEvent.computeHash()` produces SHA-256 hex strings. First event uses all-zeros previous hash. Never change the hash computation without updating all tests.
+- **Entity rule**: `DrillingOperationEntity.recordEvent()` must NEVER be guarded on operation status — events are always recordable regardless of state.
+
 ## Coding guidelines
 
 Use the detailed instructions in @AGENTS.md when writing Akka code.
