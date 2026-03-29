@@ -2,19 +2,19 @@
   "agents_md": {
     "etag": "\"666e-64e045cc6f98d\"",
     "last_modified": "Fri, 27 Mar 2026 16:55:03 GMT",
-    "downloaded_at": "2026-03-29T15:05:18Z",
+    "downloaded_at": "2026-03-29T15:08:53Z",
     "source_url": "https://doc.akka.io/_attachments/AGENTS.md"
   },
   "claude_md": {
     "etag": "\"1299-64e045cc6fd75\"",
     "last_modified": "Fri, 27 Mar 2026 16:55:03 GMT",
-    "downloaded_at": "2026-03-29T15:05:17Z",
+    "downloaded_at": "2026-03-29T15:08:52Z",
     "source_url": "https://doc.akka.io/_attachments/CLAUDE.md"
   },
   "context": {
     "etag": "\"fb241-64e047e7fd158\"",
     "last_modified": "Fri, 27 Mar 2026 17:04:29 GMT",
-    "downloaded_at": "2026-03-29T15:05:16Z",
+    "downloaded_at": "2026-03-29T15:08:50Z",
     "source_url": "https://doc.akka.io/java/_attachments/akka-docs-md.zip"
   },
   "marketplace": {

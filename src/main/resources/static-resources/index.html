@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drilling Advisor — Akka</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="shell">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <h1>AKKA</h1>
+      <div class="subtitle">Drilling Advisor — Permian Basin Demo</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-item active" data-filter="all">
+        <span class="nav-dot"></span> Dashboard
+      </div>
+      <div class="nav-item" data-filter="log">
+        <span class="nav-dot"></span> Coordination Log
+      </div>
+      <div class="nav-item" data-filter="hazard">
+        <span class="nav-dot"></span> Hazard &amp; Halt Events
+      </div>
+      <div class="nav-item" data-filter="hitl">
+        <span class="nav-dot"></span> HITL Decisions
+      </div>
+    </nav>
+
+    <div class="sim-control">
+      <button class="btn-start" id="btnStart" onclick="startScenario()">Start Scenario</button>
+    </div>
+
+    <dl class="rig-status">
+      <dt>Rig ID</dt>
+      <dd id="rigId">PB-2847</dd>
+      <dt>Phase</dt>
+      <dd><span class="phase-badge normal" id="phaseBadge">IDLE</span></dd>
+      <dt>Depth</dt>
+      <dd id="depth">—</dd>
+      <dt>Formation</dt>
+      <dd id="formation">—</dd>
+      <dt>Telemetry</dt>
+      <dd id="telemetryCount">0 events</dd>
+    </dl>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <!-- Halt Banner -->
+    <div class="halt-banner" id="haltBanner">
+      RUNTIME HALT — Well Control Event — All Optimization Suspended
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-row">
+      <div class="kpi-card events">
+        <div class="kpi-label">Coordination Events</div>
+        <div class="kpi-value" id="kpiEvents">0</div>
+      </div>
+      <div class="kpi-card approved">
+        <div class="kpi-label">Recommendations</div>
+        <div class="kpi-value" id="kpiApproved">0</div>
+        <div class="kpi-sub" id="kpiProposed">0 proposed</div>
+      </div>
+      <div class="kpi-card hazards">
+        <div class="kpi-label">Hazard Alerts</div>
+        <div class="kpi-value" id="kpiHazards">0</div>
+      </div>
+      <div class="kpi-card halts">
+        <div class="kpi-label">Runtime Halts</div>
+        <div class="kpi-value" id="kpiHalts">0</div>
+      </div>
+    </div>
+
+    <!-- Sensors + Hazard Detection -->
+    <div class="sensors-hazard-row">
+      <div class="sensors-panel">
+        <h3>Live Telemetry</h3>
+        <div class="sensor-grid">
+          <div class="sensor-gauge" id="gauge-rop">
+            <div class="sensor-name">ROP</div>
+            <div class="sensor-value">—</div>
+            <div class="sensor-unit">ft/hr</div>
+            <div class="sensor-bar"><div class="sensor-bar-fill" style="width:0%"></div></div>
+          </div>
+          <div class="sensor-gauge" id="gauge-wob">
+            <div class="sensor-name">WOB</div>
+            <div class="sensor-value">—</div>
+            <div class="sensor-unit">lbs</div>
+            <div class="sensor-bar"><div class="sensor-bar-fill" style="width:0%"></div></div>
+          </div>
+          <div class="sensor-gauge" id="gauge-pitVolume">
+            <div class="sensor-name">Pit Volume</div>
+            <div class="sensor-value">—</div>
+            <div class="sensor-unit">bbl</div>
+            <div class="sensor-bar"><div class="sensor-bar-fill" style="width:0%"></div></div>
+          </div>
+          <div class="sensor-gauge" id="gauge-flowDelta">
+            <div class="sensor-name">Flow Delta</div>
+            <div class="sensor-value">—</div>
+            <div class="sensor-unit">GPM</div>
+            <div class="sensor-bar"><div class="sensor-bar-fill" style="width:0%"></div></div>
+          </div>
+          <div class="sensor-gauge" id="gauge-totalGas">
+            <div class="sensor-name">Total Gas</div>
+            <div class="sensor-value">—</div>
+            <div class="sensor-unit">units</div>
+            <div class="sensor-bar"><div class="sensor-bar-fill" style="width:0%"></div></div>
+          </div>
+          <div class="sensor-gauge" id="gauge-standpipePressure">
+            <div class="sensor-name">Standpipe Pressure</div>
+            <div class="sensor-value">—</div>
+            <div class="sensor-unit">psi</div>
+            <div class="sensor-bar"><div class="sensor-bar-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hazard-panel">
+        <h3>Hazard Detection</h3>
+        <div class="hazard-levels">
+          <div class="hazard-level active" data-severity="NORMAL" onclick="filterBySeverity('NORMAL')">
+            <div class="hazard-dot normal glow"></div>
+            <span class="hazard-label">Normal</span>
+          </div>
+          <div class="hazard-level" data-severity="WATCH" onclick="filterBySeverity('WATCH')">
+            <div class="hazard-dot watch"></div>
+            <span class="hazard-label">Watch</span>
+          </div>
+          <div class="hazard-level" data-severity="WARNING" onclick="filterBySeverity('WARNING')">
+            <div class="hazard-dot warning"></div>
+            <span class="hazard-label">Warning</span>
+          </div>
+          <div class="hazard-level" data-severity="CRITICAL" onclick="filterBySeverity('CRITICAL')">
+            <div class="hazard-dot critical"></div>
+            <span class="hazard-label">Critical</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Coordination Log -->
+    <div class="log-section">
+      <h3>Coordination Log</h3>
+      <div class="log-table-container">
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th style="width:40px">#</th>
+              <th style="width:200px">Event Type</th>
+              <th>Details</th>
+              <th style="width:100px">Time</th>
+            </tr>
+          </thead>
+          <tbody id="logBody">
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
