@@ -3,13 +3,18 @@ package com.example.drilling.application;
 import akka.javasdk.client.ComponentClient;
 import com.example.drilling.agents.*;
 import com.example.drilling.domain.*;
+import com.example.drilling.domain.SimulationSnapshot;
 
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.logging.Logger;
 
 public class ScenarioOrchestrator {
+
+    private static final Logger logger = Logger.getLogger(ScenarioOrchestrator.class.getName());
+    private static final String SIMULATION_ENTITY_ID = "global-simulation";
 
     private static volatile ScenarioOrchestrator instance;
 
@@ -26,6 +31,7 @@ public class ScenarioOrchestrator {
 
     // Simulation state
     private volatile boolean running = false;
+    private ComponentClient componentClient;
     private String operationId;
     private String rigId = "PB-2847";
     private int speed = 90;
@@ -78,6 +84,7 @@ public class ScenarioOrchestrator {
 
         this.speed = speed;
         this.running = true;
+        this.componentClient = componentClient;
         this.startTimeMs = System.currentTimeMillis();
         this.tickCount = 0;
         this.eventSequence = 0;
@@ -310,6 +317,9 @@ public class ScenarioOrchestrator {
                 activeRecommendationId = null;
             }
         }
+
+        // Persist snapshot for cross-replica reads
+        persistSnapshot();
     }
 
     private void completeScenario() {
@@ -324,6 +334,7 @@ public class ScenarioOrchestrator {
                 ",\"narrative\":\"" + escapeJson(report.narrative()) + "\"}");
         }
         running = false;
+        persistSnapshot();
         if (scheduler != null) {
             scheduler.shutdown();
         }
@@ -335,6 +346,25 @@ public class ScenarioOrchestrator {
             lastHash, operationId, eventSequence++, payload);
         lastHash = event.computeHash();
         eventBuffer.add(event);
+    }
+
+    private void persistSnapshot() {
+        if (componentClient == null) return;
+        try {
+            SimulationSnapshot snapshot = new SimulationSnapshot(
+                running, operationId,
+                currentPhase != null ? currentPhase.name() : "IDLE",
+                currentPhase != null ? formatPhaseName(currentPhase) : "Idle",
+                getElapsedMs(), eventBuffer.size(), tickCount,
+                new ArrayList<>(eventBuffer),
+                getDashboardState()
+            );
+            componentClient.forKeyValueEntity(SIMULATION_ENTITY_ID)
+                .method(SimulationStateEntity::updateSnapshot)
+                .invoke(snapshot);
+        } catch (Exception e) {
+            logger.warning("Failed to persist snapshot: " + e.getMessage());
+        }
     }
 
     // --- Public API ---
